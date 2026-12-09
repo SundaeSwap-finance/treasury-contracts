@@ -52,6 +52,37 @@ function getValidityWindow<P extends Provider, W extends Wallet>(
   return { from: Slot(Math.floor(from)), until: Slot(Math.floor(until)) };
 }
 
+export interface IAdditionalScript {
+  script: Script | Hash28ByteBase16;
+  redeemer: PlutusData;
+}
+
+async function withAdditionalScripts<P extends Provider, W extends Wallet>(
+  tx: TxBuilder,
+  blaze: Blaze<P, W>,
+  additionalScripts: IAdditionalScript[] = [],
+): Promise<TxBuilder> {
+  for (const { script, redeemer } of additionalScripts) {
+    const refInput = await blaze.provider.resolveScriptRef(script);
+    if (!refInput) {
+      throw new Error(
+        `Could not find one of the additional scripts provided on-chain: ${script instanceof Script ? script.hash() : script}. Please publish the script and try again.`,
+      );
+    }
+    tx = tx
+      .addReferenceInput(refInput)
+      .addWithdrawal(
+        rewardAccountFromScript(
+          refInput.output().scriptRef()!,
+          blaze.provider.network,
+        ),
+        0n,
+        redeemer,
+      );
+  }
+  return tx;
+}
+
 export interface IModifyArgs<P extends Provider, W extends Wallet> {
   configsOrScripts: TConfigsOrScripts;
   blaze: Blaze<P, W>;
@@ -61,10 +92,7 @@ export interface IModifyArgs<P extends Provider, W extends Wallet> {
   input: TransactionUnspentOutput;
   new_vendor: VendorDatum;
   signers: Ed25519KeyHashHex[];
-  additionalScripts?: {
-    script: Script | Hash28ByteBase16;
-    redeemer: PlutusData;
-  }[];
+  additionalScripts?: IAdditionalScript[];
 }
 
 export async function modify<P extends Provider, W extends Wallet>({
@@ -101,26 +129,7 @@ export async function modify<P extends Provider, W extends Wallet>({
   for (const signer of signers) {
     tx = tx.addRequiredSigner(signer);
   }
-  if (!!additionalScripts) {
-    for (const { script, redeemer } of additionalScripts) {
-      const refInput = await blaze.provider.resolveScriptRef(script);
-      if (!refInput) {
-        throw new Error(
-          `Could not find one of the additional scripts provided on-chain: ${script instanceof Script ? script.hash() : script}. Please publish the script and try again.`,
-        );
-      }
-      tx = tx
-        .addReferenceInput(refInput)
-        .addWithdrawal(
-          rewardAccountFromScript(
-            refInput.output().scriptRef()!,
-            blaze.provider.network,
-          ),
-          0n,
-          redeemer,
-        );
-    }
-  }
+  tx = await withAdditionalScripts(tx, blaze, additionalScripts);
 
   let vendorOutput = Value.zero();
   for (const payout of new_vendor.payouts) {
@@ -162,6 +171,7 @@ export interface ICancelArgs<P extends Provider, W extends Wallet> {
   validUntilSlot?: number;
   input: TransactionUnspentOutput;
   signers: Ed25519KeyHashHex[];
+  additionalScripts?: IAdditionalScript[];
 }
 
 export async function cancel<P extends Provider, W extends Wallet>({
@@ -172,6 +182,7 @@ export async function cancel<P extends Provider, W extends Wallet>({
   validUntilSlot,
   input,
   signers,
+  additionalScripts,
 }: ICancelArgs<P, W>): Promise<TxBuilder> {
   const { configs, scripts } = loadConfigsAndScripts(blaze, configsOrScripts);
   const { scriptAddress: treasuryScriptAddress } = scripts.treasuryScript;
@@ -196,6 +207,7 @@ export async function cancel<P extends Provider, W extends Wallet>({
   for (const signer of signers) {
     tx = tx.addRequiredSigner(signer);
   }
+  tx = await withAdditionalScripts(tx, blaze, additionalScripts);
 
   tx = tx.lockAssets(
     treasuryScriptAddress,

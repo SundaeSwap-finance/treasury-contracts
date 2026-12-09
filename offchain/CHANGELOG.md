@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.0.30](https://github.com/SundaeSwap-finance/treasury-contracts/compare/v0.0.29...v0.0.30) (2026-12-09)
+
+### Features
+
+- `Vendor.cancel` accepts `additionalScripts`, so a vendor whose multisig includes a script (e.g. an allowlist) can be cancelled
+
 ### [0.0.29](https://github.com/SundaeSwap-finance/treasury-contracts/compare/v0.0.28...v0.0.29) (2026-12-09)
 
 ### Features
