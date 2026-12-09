@@ -30,7 +30,7 @@ import {
 } from "../../shared/index.js";
 
 // The contract requires the validity range to end before the vendor expiration,
-// so the upper bound (even an explicit one) is capped to it, minus a small safety margin of slots.
+// so the upper bound (even an explicit one) is capped to it. The default also keeps a small safety margin of slots.
 function getValidityWindow<P extends Provider, W extends Wallet>(
   blaze: Blaze<P, W>,
   expiration: bigint,
@@ -43,11 +43,14 @@ function getValidityWindow<P extends Provider, W extends Wallet>(
       ? now.valueOf()
       : blaze.provider.slotToUnix(validFromSlot);
   const from = validFromSlot ?? blaze.provider.unixToSlot(startUnix);
-  const until = Math.min(
-    validUntilSlot ??
-      blaze.provider.unixToSlot(startUnix + 36 * 60 * 60 * 1000),
-    blaze.provider.unixToSlot(Number(expiration)) - 30,
-  );
+  const expirationSlot = blaze.provider.unixToSlot(Number(expiration));
+  const until =
+    validUntilSlot === undefined
+      ? Math.min(
+          blaze.provider.unixToSlot(startUnix + 36 * 60 * 60 * 1000),
+          expirationSlot - 30,
+        )
+      : Math.min(validUntilSlot, expirationSlot - 1);
   if (from >= until) {
     throw new Error(
       "Invalid validity window: it must start before it ends, and end before the vendor expiration.",

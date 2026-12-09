@@ -570,6 +570,22 @@ describe("", () => {
       const ttl = Number((await tx.complete()).body().ttl());
       expect(ttl).toBeLessThan(expirationSlot);
     });
+    test("honors an explicit end right before the vendor expiration", async () => {
+      emulator.stepForwardToSlot(expirationSlot - 20);
+      const tx = await emulator.as(Modifier, async (blaze) => {
+        return modify({
+          configsOrScripts,
+          blaze,
+          now: new Date(Number(emulator.slotToUnix(Slot(expirationSlot - 20)))),
+          validFromSlot: expirationSlot - 20,
+          validUntilSlot: expirationSlot - 1,
+          input: scriptInput,
+          new_vendor: fourthDatum,
+          signers: [modifySigner, vendorSigner],
+        });
+      });
+      await emulator.expectValidMultisignedTransaction([Modifier, Vendor], tx);
+    });
     test("fails when the vendor is about to expire", async () => {
       await emulator.as(Modifier, async (blaze) => {
         await expect(
