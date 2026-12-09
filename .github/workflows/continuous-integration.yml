@@ -17,3 +17,17 @@ jobs:
       - run: aiken fmt --check
       - run: aiken check -D
       - run: aiken build
+
+  check-offchain:
+    name: check-offchain
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: offchain
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v1
+      - run: bun install --frozen-lockfile
+      - run: bun lint
+      - run: bunx tsc --noEmit
+      - run: bun test

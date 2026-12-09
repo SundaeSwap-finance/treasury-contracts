@@ -291,5 +291,21 @@ describe("With a vendor with the allowlist script", () => {
       });
       await emulator.expectValidMultisignedTransaction([Modifier, Vendor], tx);
     });
+    test("can modify with the additional script given as a hash", async () => {
+      const tx = await emulator.as(Modifier, async (blaze) => {
+        return modify({
+          configsOrScripts,
+          blaze,
+          now: new Date(Number(emulator.slotToUnix(Slot(0)))),
+          input: scriptInput,
+          new_vendor: fourthDatum,
+          signers: [modifySigner, vendorSigner],
+          additionalScripts: [
+            { script: allowlist.script.Script.hash(), redeemer: Data.Void() },
+          ],
+        });
+      });
+      await emulator.expectValidMultisignedTransaction([Modifier, Vendor], tx);
+    });
   });
 });

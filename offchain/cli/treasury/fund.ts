@@ -152,9 +152,15 @@ export async function fund(
         coreAddressToContractsAddress(Address.fromBech32(nextAddress)),
       );
     }
+    const deregistration = toMultisig(
+      (await getPermission(
+        "Which multisig should be able to deregister the allowlist script?",
+      )) as TPermissionMetadata,
+    );
     const allowlist = loadAllowlistScript(blazeInstance.provider.network, {
       registry_token: configs.treasury.registry_token,
       addresses,
+      deregistration,
     });
     allowListScript = allowlist.script.Script;
     fundAllowlistMetadata = {
