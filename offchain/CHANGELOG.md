@@ -6,11 +6,12 @@ All notable changes to this project will be documented in this file. See [standa
 
 ### Features
 
-- `Vendor.modify` and `Vendor.cancel` accept optional `validFromSlot` / `validUntilSlot` to override the validity range (defaults to 36 hours from `validFromSlot`, or from `now` when it is not given)
+- `Vendor.modify` and `Vendor.cancel` accept optional `validFromSlot` / `validUntilSlot` to override the validity range (defaults to 36 hours, or 6 on testnets, from `validFromSlot`, or from `now` when it is not given)
 - `Vendor.modify` accepts `additionalScripts` given as a script hash, not just a full `Script`
 
 ### Bug Fixes
 
+- `Vendor.modify` and `Vendor.cancel` default to a 6 hour validity window on testnets, matching `Treasury.fund`
 - `Vendor.modify` and `Vendor.cancel` cap the validity upper bound to the vendor expiration, which the contract requires; previously the default window could extend past it and the transaction was rejected
 - `Vendor.modify` fails early with a clear error when the new payouts exceed the funds on the vendor UTxO, instead of producing a negative treasury remainder
 

@@ -2,6 +2,7 @@ import {
   AssetId,
   Ed25519KeyHashHex,
   Hash28ByteBase16,
+  NetworkId,
   PlutusData,
   Script,
   Slot,
@@ -46,10 +47,11 @@ function getValidityWindow<P extends Provider, W extends Wallet>(
     validFromSlot ?? blaze.provider.unixToSlot(startUnix),
   );
   const expirationSlot = blaze.provider.unixToSlot(Number(expiration));
+  const defaultHours = blaze.provider.network === NetworkId.Testnet ? 6 : 36;
   const until = Math.floor(
     validUntilSlot === undefined
       ? Math.min(
-          blaze.provider.unixToSlot(startUnix + 36 * 60 * 60 * 1000),
+          blaze.provider.unixToSlot(startUnix + defaultHours * 60 * 60 * 1000),
           expirationSlot - 30,
         )
       : Math.min(validUntilSlot, expirationSlot - 1),
