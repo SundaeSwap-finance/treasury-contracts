@@ -557,6 +557,7 @@ describe("", () => {
     });
     test("is capped before the vendor expiration", async () => {
       const startSlot = expirationSlot - 3600;
+      emulator.stepForwardToSlot(startSlot);
       const tx = await emulator.as(Modifier, async (blaze) => {
         return modify({
           configsOrScripts,
@@ -567,8 +568,7 @@ describe("", () => {
           signers: [modifySigner, vendorSigner],
         });
       });
-      const ttl = Number((await tx.complete()).body().ttl());
-      expect(ttl).toBeLessThan(expirationSlot);
+      await emulator.expectValidMultisignedTransaction([Modifier, Vendor], tx);
     });
     test("honors an explicit end right before the vendor expiration", async () => {
       emulator.stepForwardToSlot(expirationSlot - 20);
