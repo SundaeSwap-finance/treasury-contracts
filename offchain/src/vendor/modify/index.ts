@@ -42,21 +42,24 @@ function getValidityWindow<P extends Provider, W extends Wallet>(
     validFromSlot === undefined
       ? now.valueOf()
       : blaze.provider.slotToUnix(validFromSlot);
-  const from = validFromSlot ?? blaze.provider.unixToSlot(startUnix);
+  const from = Math.floor(
+    validFromSlot ?? blaze.provider.unixToSlot(startUnix),
+  );
   const expirationSlot = blaze.provider.unixToSlot(Number(expiration));
-  const until =
+  const until = Math.floor(
     validUntilSlot === undefined
       ? Math.min(
           blaze.provider.unixToSlot(startUnix + 36 * 60 * 60 * 1000),
           expirationSlot - 30,
         )
-      : Math.min(validUntilSlot, expirationSlot - 1);
+      : Math.min(validUntilSlot, expirationSlot - 1),
+  );
   if (from >= until) {
     throw new Error(
       "Invalid validity window: it must start before it ends, and end before the vendor expiration.",
     );
   }
-  return { from: Slot(Math.floor(from)), until: Slot(Math.floor(until)) };
+  return { from: Slot(from), until: Slot(until) };
 }
 
 export interface IModifyArgs<P extends Provider, W extends Wallet> {
