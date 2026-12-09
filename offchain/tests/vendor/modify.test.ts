@@ -8,7 +8,7 @@ import {
 import * as Data from "@blaze-cardano/data";
 import { Emulator } from "@blaze-cardano/emulator";
 import { Core, makeValue } from "@blaze-cardano/sdk";
-import { beforeEach, describe, test } from "bun:test";
+import { beforeEach, describe, expect, test } from "bun:test";
 import {
   MultisigScript,
   TreasuryConfiguration,
@@ -520,6 +520,100 @@ describe("", () => {
     });
   });
 
+  describe("validity window", () => {
+    const expirationSlot = 60 * 60 * 60;
+    test("can be provided explicitly", async () => {
+      const tx = await emulator.as(Modifier, async (blaze) => {
+        return modify({
+          configsOrScripts,
+          blaze,
+          now: new Date(Number(emulator.slotToUnix(Slot(0)))),
+          validFromSlot: 0,
+          validUntilSlot: 1000,
+          input: scriptInput,
+          new_vendor: fourthDatum,
+          signers: [modifySigner, vendorSigner],
+        });
+      });
+      const body = (await tx.complete()).body();
+      expect(Number(body.validityStartInterval())).toBe(0);
+      expect(Number(body.ttl())).toBe(1000);
+    });
+    test("is capped before the vendor expiration", async () => {
+      const startSlot = expirationSlot - 3600;
+      const tx = await emulator.as(Modifier, async (blaze) => {
+        return modify({
+          configsOrScripts,
+          blaze,
+          now: new Date(Number(emulator.slotToUnix(Slot(startSlot)))),
+          input: scriptInput,
+          new_vendor: fourthDatum,
+          signers: [modifySigner, vendorSigner],
+        });
+      });
+      const ttl = Number((await tx.complete()).body().ttl());
+      expect(ttl).toBeLessThan(expirationSlot);
+    });
+    test("fails when the vendor is about to expire", async () => {
+      await emulator.as(Modifier, async (blaze) => {
+        await expect(
+          modify({
+            configsOrScripts,
+            blaze,
+            now: new Date(
+              Number(emulator.slotToUnix(Slot(expirationSlot - 10))),
+            ),
+            input: scriptInput,
+            new_vendor: fourthDatum,
+            signers: [modifySigner, vendorSigner],
+          }),
+        ).rejects.toThrow(/Invalid validity window/);
+      });
+    });
+    test("is also honored when cancelling", async () => {
+      const tx = await emulator.as(Modifier, async (blaze) => {
+        return cancel({
+          configsOrScripts,
+          blaze,
+          now: new Date(Number(emulator.slotToUnix(Slot(0)))),
+          validFromSlot: 0,
+          validUntilSlot: 1000,
+          input: scriptInput,
+          signers: [modifySigner, vendorSigner],
+        });
+      });
+      expect(Number((await tx.complete()).body().ttl())).toBe(1000);
+    });
+  });
+
+  describe("payouts exceeding the input", () => {
+    test("fail before building the transaction", async () => {
+      await emulator.as(Modifier, async (blaze) => {
+        await expect(
+          modify({
+            configsOrScripts,
+            blaze,
+            now: new Date(Number(emulator.slotToUnix(Slot(0)))),
+            input: scriptInput,
+            new_vendor: {
+              vendor,
+              payouts: [
+                {
+                  maturation: 1000n,
+                  value: coreValueToContractsValue(
+                    makeValue(0n, ["b".repeat(56), 1n]),
+                  ),
+                  status: "Active",
+                },
+              ],
+            },
+            signers: [modifySigner, vendorSigner],
+          }),
+        ).rejects.toThrow(/exceed the funds/);
+      });
+    });
+  });
+
   describe("a malicious user", () => {
     describe("cannot", () => {
       test("modify", async () => {
@@ -530,7 +624,7 @@ describe("", () => {
               blaze,
               now: new Date(Number(emulator.slotToUnix(Slot(0)))),
               input: fourthScriptInput,
-              new_vendor: firstDatum,
+              new_vendor: fourthDatum,
               signers: [
                 Ed25519KeyHashHex(signer.asBase()!.getPaymentCredential().hash),
               ],
