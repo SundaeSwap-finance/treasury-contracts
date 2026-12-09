@@ -539,6 +539,22 @@ describe("", () => {
       expect(Number(body.validityStartInterval())).toBe(0);
       expect(Number(body.ttl())).toBe(1000);
     });
+    test("defaults its end relative to an explicit start", async () => {
+      const startSlot = 40 * 60 * 60;
+      const tx = await emulator.as(Modifier, async (blaze) => {
+        return modify({
+          configsOrScripts,
+          blaze,
+          now: new Date(Number(emulator.slotToUnix(Slot(0)))),
+          validFromSlot: startSlot,
+          input: scriptInput,
+          new_vendor: fourthDatum,
+          signers: [modifySigner, vendorSigner],
+        });
+      });
+      const ttl = Number((await tx.complete()).body().ttl());
+      expect(ttl).toBeGreaterThan(startSlot);
+    });
     test("is capped before the vendor expiration", async () => {
       const startSlot = expirationSlot - 3600;
       const tx = await emulator.as(Modifier, async (blaze) => {

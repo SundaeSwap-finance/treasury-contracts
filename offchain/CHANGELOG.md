@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file. See [standa
 
 ### Features
 
-- `Vendor.modify` and `Vendor.cancel` accept optional `validFromSlot` / `validUntilSlot` to override the validity range (defaults to `now` through 36 hours later, as before)
+- `Vendor.modify` and `Vendor.cancel` accept optional `validFromSlot` / `validUntilSlot` to override the validity range (defaults to 36 hours from `validFromSlot`, or from `now` when it is not given)
 - `Vendor.modify` accepts `additionalScripts` given as a script hash, not just a full `Script`
 
 ### Bug Fixes

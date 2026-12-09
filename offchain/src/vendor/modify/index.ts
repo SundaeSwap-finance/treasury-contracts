@@ -38,10 +38,14 @@ function getValidityWindow<P extends Provider, W extends Wallet>(
   validFromSlot?: number,
   validUntilSlot?: number,
 ): { from: Slot; until: Slot } {
-  const from = validFromSlot ?? blaze.provider.unixToSlot(now.valueOf());
+  const startUnix =
+    validFromSlot === undefined
+      ? now.valueOf()
+      : blaze.provider.slotToUnix(validFromSlot);
+  const from = validFromSlot ?? blaze.provider.unixToSlot(startUnix);
   const until = Math.min(
     validUntilSlot ??
-      blaze.provider.unixToSlot(now.valueOf() + 36 * 60 * 60 * 1000),
+      blaze.provider.unixToSlot(startUnix + 36 * 60 * 60 * 1000),
     blaze.provider.unixToSlot(Number(expiration)) - 30,
   );
   if (from >= until) {
