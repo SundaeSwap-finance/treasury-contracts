@@ -23,7 +23,7 @@ import {
   loadVendorScript,
   TConfigsOrScripts,
 } from "../../src/shared";
-import { modify } from "../../src/vendor";
+import { cancel, modify } from "../../src/vendor";
 import {
   disburse_key,
   Modifier,
@@ -302,6 +302,21 @@ describe("With a vendor with the allowlist script", () => {
           signers: [modifySigner, vendorSigner],
           additionalScripts: [
             { script: allowlist.script.Script.hash(), redeemer: Data.Void() },
+          ],
+        });
+      });
+      await emulator.expectValidMultisignedTransaction([Modifier, Vendor], tx);
+    });
+    test("can cancel", async () => {
+      const tx = await emulator.as(Modifier, async (blaze) => {
+        return cancel({
+          configsOrScripts,
+          blaze,
+          now: new Date(Number(emulator.slotToUnix(Slot(0)))),
+          input: scriptInput,
+          signers: [modifySigner, vendorSigner],
+          additionalScripts: [
+            { script: allowlist.script.Script, redeemer: Data.Void() },
           ],
         });
       });
